@@ -1,6 +1,6 @@
 {
   "name": "convert-pino-request-to-curl",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "description": "Pino converter request to curl",
   "main": "dist/src/converter.js",
   "types": "dist/src/converter.d.ts",
