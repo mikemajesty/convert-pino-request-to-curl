@@ -1,13 +1,42 @@
 {
   "name": "convert-pino-request-to-curl",
   "version": "1.0.10",
-  "description": "Pino converter request to curl",
-  "main": "dist/src/converter.js",
-  "types": "dist/src/converter.d.ts",
+  "description": "Convert Pino HTTP request logs to executable cURL commands with field anonymization support",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "tsc",
-    "test": "jest --config=\"./jest.config.ts\""
+    "prebuild": "npm run clean",
+    "clean": "rm -rf dist",
+    "test": "jest --config=\"./jest.config.ts\"",
+    "test:watch": "jest --watch --config=\"./jest.config.ts\"",
+    "test:coverage": "jest --coverage --config=\"./jest.config.ts\"",
+    "prepublishOnly": "npm run build && npm test"
   },
+  "keywords": [
+    "pino",
+    "curl",
+    "logger",
+    "http",
+    "request",
+    "converter",
+    "debugging",
+    "logging",
+    "pino-http",
+    "typescript"
+  ],
   "author": "Mike Lima <mike.rodrigues.lima@gmail.com>",
   "homepage": "https://github.com/mikemajesty/convert-pino-request-to-curl#readme",
   "repository": {
@@ -18,12 +47,15 @@
   "bugs": {
     "url": "https://github.com/mikemajesty/convert-pino-request-to-curl/issues"
   },
+  "engines": {
+    "node": ">=14.0.0"
+  },
   "devDependencies": {
-    "@jest/globals": "^29.7.0",
-    "@types/jest": "^29.5.13",
-    "jest": "^29.7.0",
-    "ts-jest": "^29.2.5",
+    "@jest/globals": "^30.2.0",
+    "@types/jest": "^30.0.0",
+    "jest": "^30.2.0",
+    "ts-jest": "^29.4.6",
     "ts-node": "^10.9.2",
-    "typescript": "^5.6.3"
+    "typescript": "^5.9.3"
   }
 }

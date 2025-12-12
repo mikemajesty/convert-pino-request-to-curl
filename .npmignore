@@ -1,0 +1,31 @@
+# Source files
+src
+*.ts
+!*.d.ts
+
+# Tests
+**/__tests__
+**/__mocks__
+coverage
+
+# Config files
+jest.config.ts
+tsconfig.json
+
+# Development
+.github
+.vscode
+.idea
+
+# Git
+.git
+.gitignore
+
+# Docs (keep README.md)
+docs
+
+# Other
+*.log
+yarn.lock
+package-lock.json
+node_modules
