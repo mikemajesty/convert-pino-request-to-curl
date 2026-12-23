@@ -1,6 +1,6 @@
 {
   "name": "convert-pino-request-to-curl",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "description": "Convert Pino HTTP request logs to executable cURL commands with field anonymization support",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
