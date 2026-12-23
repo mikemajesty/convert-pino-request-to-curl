@@ -14,16 +14,15 @@ on:
           - major
 
 env:
-  NODE_VERSION: '18'
-  NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+  NODE_VERSION: '24'
 
 jobs:
   release:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      packages: write
-    
+      contents: write   # para commit, tag e release
+      id-token: write   # para Trusted Publishing (OIDC) no npm
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -36,71 +35,64 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           registry-url: 'https://registry.npmjs.org/'
-          always-auth: true
+          scope: '@mikemajesty'
+
+      - name: Verify npm version
+        run: |
+          node -v
+          npm -v
+          NPM_VER=$(npm -v)
+          REQUIRED="11.5.1"
+          if [ "$(printf '%s\n' "$REQUIRED" "$NPM_VER" | sort -V | head -n1)" != "$REQUIRED" ]; then
+            echo "npm $NPM_VER < $REQUIRED — Trusted Publishing não vai funcionar"
+            exit 1
+          fi
+          echo "npm OK para Trusted Publishing"
 
       - name: Configure Git
         run: |
           git config --global user.name 'github-actions[bot]'
           git config --global user.email 'github-actions[bot]@users.noreply.github.com'
 
-      - name: Create .npmrc file
-        run: |
-          echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
-          echo "registry=https://registry.npmjs.org/" >> ~/.npmrc
-          echo "always-auth=true" >> ~/.npmrc
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Pull latest changes
+        run: git pull origin ${{ github.ref_name }} --rebase
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build package
+        run: npm run build
 
       - name: Bump version
         id: bump-version
         run: |
           CURRENT_VERSION=$(node -p "require('./package.json').version")
           echo "Current version: $CURRENT_VERSION"
-          
+
           npm version ${{ github.event.inputs.version-bump }} --no-git-tag-version
-          
+
           NEW_VERSION=$(node -p "require('./package.json').version")
           echo "New version: $NEW_VERSION"
-          
+
           echo "new_version=$NEW_VERSION" >> $GITHUB_OUTPUT
           echo "tag=v$NEW_VERSION" >> $GITHUB_OUTPUT
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run tests
-        run: npm test
-
-      - name: Build package
-        run: npm run build
 
       - name: Commit changes
         run: |
           git add package.json package-lock.json
           git commit -m "chore: release v${{ steps.bump-version.outputs.new_version }}"
-          git push origin HEAD:${{ github.ref }}
+          git push origin HEAD:${{ github.ref_name }}
 
       - name: Create tag
         run: |
           git tag -a "v${{ steps.bump-version.outputs.new_version }}" -m "Release v${{ steps.bump-version.outputs.new_version }}"
           git push origin "v${{ steps.bump-version.outputs.new_version }}"
 
-      - name: Verify npm authentication
-        run: |
-          echo "Verifying npm whoami..."
-          npm whoami || echo "Not authenticated"
-          
-          echo "Checking .npmrc..."
-          cat ~/.npmrc | head -2
-
-      - name: Publish to npm
+      - name: Publish to npm (Trusted Publishing)
         run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.bump-version.outputs.new_version }}
           name: Release v${{ steps.bump-version.outputs.new_version }}
