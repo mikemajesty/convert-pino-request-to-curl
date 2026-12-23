@@ -3,6 +3,7 @@ export interface RawRequest {
   body?: Record<string, unknown> | string;
   protocol: string;
   _body?: boolean;
+  socket?: { localPort?: number };
 }
 
 export interface RequestType {
@@ -25,8 +26,8 @@ export interface CurlOptions {
   anonymizedFields?: readonly string[];
   
   /**
-   * Headers to exclude from the curl command
-   * @default ['content-length']
+   * Extra headers to exclude, on top of the built-in noise filter
+   * @default []
    */
   excludeHeaders?: readonly string[];
   
@@ -46,6 +47,12 @@ export interface CurlOptions {
    * Maximum time in seconds for the request (--max-time flag)
    */
   maxTime?: number;
+
+  /**
+   * Public base URL used in the curl command, e.g. https://api.example.com
+   * @default protocol://localhost:<socket.localPort>
+   */
+  baseUrl?: string;
 }
 
 // Backwards compatibility

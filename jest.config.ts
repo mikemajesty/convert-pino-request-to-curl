@@ -1,6 +1,3 @@
-import { pathsToModuleNameMapper } from 'ts-jest';
-import { compilerOptions } from './tsconfig.json';
-
 export default {
   moduleFileExtensions: ['js', 'json', 'ts'],
   testRegex: '.*\\.spec\\.ts$',
@@ -8,6 +5,6 @@ export default {
     '^.+\\.ts$': 'ts-jest',
   },
   coveragePathIgnorePatterns: ['dist', 'node_modules', 'coverage'],
-  moduleNameMapper: pathsToModuleNameMapper(compilerOptions.paths),
+  moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1' },
   testEnvironment: 'node'
 };

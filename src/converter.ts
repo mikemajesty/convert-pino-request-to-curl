@@ -1,5 +1,9 @@
 import { RequestType, CurlOptions } from "./entity";
 
+// Headers that curl sets itself, break a replay or are browser/proxy noise
+const NOISE_HEADERS =
+  /^(host|content-length|connection|keep-alive|transfer-encoding|te|trailer|upgrade|expect|accept-encoding|if-none-match|if-modified-since|priority|dnt|upgrade-insecure-requests|sec-ch-.*|sec-fetch-.*|x-forwarded-.*|x-real-ip|forwarded|via)$/i;
+
 export class PinoRequestConverter {
   /**
    * Converts a Pino HTTP request object to a curl command
@@ -30,17 +34,20 @@ export class PinoRequestConverter {
 
     const {
       anonymizedFields = [],
-      excludeHeaders = ['content-length'],
+      excludeHeaders = [],
       verbose = false,
       compressed = false,
-      maxTime
+      maxTime,
+      baseUrl: publicUrl
     } = options;
 
     // Filter and format headers
-    const headers = { ...request.headers };
-    for (const header of excludeHeaders) {
-      delete headers[header.toLowerCase()];
-    }
+    const excluded = excludeHeaders.map((header) => header.toLowerCase());
+    const headers = Object.fromEntries(
+      Object.entries(request.headers).filter(
+        ([key]) => !NOISE_HEADERS.test(key) && !excluded.includes(key.toLowerCase())
+      )
+    );
 
     const headerString = Object.keys(headers)
       .map((key) => `--header '${key}: ${headers[key]}'`)
@@ -58,8 +65,9 @@ export class PinoRequestConverter {
     const queryString = urlParts[1] ? `?${urlParts[1]}` : '';
 
     const protocol = request.raw?.protocol || 'http';
-    const host = request.headers.host || request.headers.Host || 'localhost';
-    const fullUrl = `${protocol}://${host}${baseUrl}${paramsString}${queryString}`;
+    const port = request.raw?.socket?.localPort;
+    const origin = publicUrl ?? `${protocol}://localhost${port ? `:${port}` : ''}`;
+    const fullUrl = `${origin.replace(/\/+$/, '')}${baseUrl}${paramsString}${queryString}`;
 
     // Handle request body
     const rawBody = request?.raw?.body;
